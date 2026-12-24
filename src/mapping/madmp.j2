@@ -1,0 +1,584 @@
+{#- Czech maDMP from dmp.eosc.cz:czech-nrp-km; docs/mapping-km.md describes the mapping -#}
+{%- import "src/profile.j2" as spec -%}
+{%- import "src/mapping/object.j2" as obj with context -%}
+{%- set dc = ctx|to_context_obj -%}
+{%- import "src/mapping/helpers.j2" as h with context -%}
+{%- set data = obj.result.dmp -%}
+{%- set shared = data.sharedResources -%}
+{%- set put = h.put -%}
+{%- set modifiedDate = ctx.project.updatedAt|datetime_format("%Y-%m-%d") -%}
+{%- set language = {"cs": "ces", "en": "eng", "sk": "slk"}.get((ctx.questionnaire.language or "en")[:2], "eng") -%}
+
+{#- Contributors -#}
+{%- set contributors = [] -%}
+{%- for item in data.collaboration.contributors if h.text(item.name) -%}
+  {%- set contributor = {} -%}
+  {%- do h.person(contributor, item, "contributor_id") -%}
+  {#- shortcut: the roles have no codes in the KM, only English labels that match the DataCite contributor types;
+      use the codes once the KM has them (docs/km-proposal.md) -#}
+  {%- do contributor.update({"role": item.roles|map("replace", " of ", " Of ")|map("replace", " ", "")|list}) -%}
+  {%- do contributors.append(contributor) -%}
+{%- endfor -%}
+
+{#- Contact, required by DCS: the contact person, else anybody with an e-mail, else the owner of the project -#}
+{%- set contacts = [] -%}
+{%- for contributor in contributors if "mbox" in contributor and "ContactPerson" in contributor.role -%}
+  {%- do contacts.append(contributor) -%}
+{%- endfor -%}
+{%- for contributor in contributors if "mbox" in contributor -%}
+  {%- do contacts.append(contributor) -%}
+{%- endfor -%}
+{%- set owner = ctx.project.createdBy -%}
+{%- if owner -%}
+  {%- do contacts.append({
+    "name": owner.firstName ~ " " ~ owner.lastName,
+    "mbox": owner.email,
+    "contributor_id": {"identifier": "urn:uuid:" ~ owner.uuid, "type": "other"},
+  }) -%}
+{%- endif -%}
+
+{#- Projects and costs -#}
+{%- set projects = [] -%}
+{%- set costs = [] -%}
+{%- for item in data.projects -%}
+  {%- set project = {} -%}
+  {%- do put(project, "title", h.text(item.name) or h.text(item.acronym)) -%}
+  {%- do put(project, "acronym", h.text(item.acronym)) -%}
+  {%- do put(project, "description", h.text(item.description)) -%}
+  {%- do put(project, "start", h.text(item.startDate)) -%}
+  {%- do put(project, "end", h.text(item.endDate)) -%}
+  {%- set number = h.text(item.number) -%}
+  {%- if number -%}
+    {%- do project.update({"project_id": [{"identifier": number, "type": "url" if number.startswith("http") else "other"}]}) -%}
+  {%- endif -%}
+  {%- set fundings = [] -%}
+  {%- for fundingItem in item.fundings if h.orgName(fundingItem.funder) -%}
+    {%- set funding = {} -%}
+    {%- do h.organization(funding, "funder_name", "funder_id", fundingItem.funder, required=true) -%}
+    {%- set grant = h.text(fundingItem.grantId) -%}
+    {%- if grant -%}
+      {%- do funding.update({"grant_id": {"identifier": grant, "type": "url" if grant.startswith("http") else "other"}}) -%}
+    {%- endif -%}
+    {%- do put(funding, "funding_status", h.text(fundingItem.status)) -%}
+    {%- do fundings.append(funding) -%}
+  {%- endfor -%}
+  {%- do put(project, "funding", fundings) -%}
+  {%- if "title" in project -%}
+    {%- do projects.append(project) -%}
+  {%- endif -%}
+
+  {%- for costItem in item.costs -%}
+    {%- set cost = {} -%}
+    {%- do put(cost, "title", h.text(costItem.title) or h.text(costItem.description)) -%}
+    {%- do put(cost, "description", h.text(costItem.description)) -%}
+    {%- set amount = h.text(costItem.amount)|replace(" ", "")|replace(",", ".")|float(none) -%}
+    {%- if amount is not none -%}
+      {%- do cost.update({"value": amount|int if amount == amount|int else amount}) -%}
+    {%- endif -%}
+    {%- do put(cost, "currency_code", h.code(costItem.currency, 3)|upper) -%}
+    {%- do put(cost, "type", costItem.allocation|join("; ")) -%}
+    {%- if "title" in cost -%}
+      {%- do costs.append(cost) -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endfor -%}
+
+{#- Policies -#}
+{%- set policies = [] -%}
+{%- for item in data.policies if h.text(item.name) -%}
+  {%- set policy = {} -%}
+  {%- do put(policy, "title", h.text(item.name)) -%}
+  {%- do put(policy, "description", h.text(item.description)) -%}
+  {%- do put(policy, "url", h.url(item.url)) -%}
+  {%- do policies.append(policy) -%}
+{%- endfor -%}
+
+{#- Ethical issues of the whole plan, from what is said about the collections -#}
+{%- set ethicsAnswers = [] -%}
+{%- set ethicsTexts = [] -%}
+{%- set ethicsReports = [] -%}
+{%- for item in shared.collections -%}
+  {%- set sensitive = item.sensitiveDataCollection or {} -%}
+  {%- do ethicsAnswers.extend([h.yesNo(item.isSensitiveDataCollection), h.yesNo(item.isSubjectToEthicalReview)]) -%}
+  {%- do ethicsTexts.append(h.text((sensitive.otherSensitiveDataCollection or {}).typeOfSensitiveData)) -%}
+  {%- set exemption = (sensitive.personalDataCollection or {}).specialCategoryGdprExemption -%}
+  {%- if exemption and exemption._value not in ["scientific research", "consent"] -%}
+    {%- do ethicsTexts.append(h.text(exemption)) -%}
+  {%- endif -%}
+  {%- do ethicsReports.append(h.url((item.ethicalReview or {}).ethicalReviewLinkDocument)) -%}
+{%- endfor -%}
+{%- set ethicalIssues = "yes" if "yes" in ethicsAnswers else ("unknown" if "unknown" in ethicsAnswers or not ethicsAnswers else "no") -%}
+
+{%- set legalBases = {
+  "public_interest": "public_interest", "consent": "consent", "fulfill_contract": "contract",
+  "legitimate_interest": "legitimate_interests", "vital_interest": "vital_interests", "legal_requirement": "legal_obligation",
+} -%}
+{#- shortcut: the choices have no codes in the KM. The choice "Political opinions, religious or ideological
+    convictions or trade union membership" cannot be told apart, so only `gdpr_category` speaks about it. -#}
+{%- set specialCategories = {
+  "Data concerning health": "health", "Genetic data": "genetic", "Biometric data": "biometric",
+  "Racial or ethnic origin": "racial_or_ethnic_origin", "Sexual orientation": "sex_life_or_sexual_orientation",
+  "Criminal convictions and offences": "criminal_convictions",
+} -%}
+
+{%- macro personalDataProcessing(target, collection) -%}
+  {%- set item = collection.isSensitiveDataCollection.isPersonalDataCollection -%}
+  {%- set personal = collection.sensitiveDataCollection.personalDataCollection or {} -%}
+  {%- set rest = personal.nonAnonymizedData or {} -%}
+  {%- do put(target, "purpose", h.text(personal.purpose)) -%}
+  {%- do put(target, "legal_basis", legalBases.get(h.text(personal.underLegalBasis)|string)) -%}
+  {%- do put(target, "gdpr_category", h.text(item.categoryGdpr)) -%}
+  {%- if target.gdpr_category == "special" -%}
+    {%- set categories = [] -%}
+    {%- for choice in item.categoryGdpr.whichSpecial or [] if choice._label in specialCategories -%}
+      {%- do categories.append(specialCategories[choice._label]) -%}
+    {%- endfor -%}
+    {%- do put(target, "special_category", categories) -%}
+    {%- do put(target, "special_category_condition",
+      {"scientific research": "research", "consent": "explicit_consent"}.get(h.text(personal.specialCategoryGdprExemption)|string)) -%}
+  {%- endif -%}
+  {%- if h.yesNo(personal.isFullyAnonymized) == "yes" -%}
+    {%- do target.update({"identifiability": "anonymous"}) -%}
+  {%- elif h.yesNo(rest.isPseudonymized) != "unknown" -%}
+    {%- do target.update({"identifiability": "pseudonymous" if h.yesNo(rest.isPseudonymized) == "yes" else "identifiable"}) -%}
+  {%- endif -%}
+  {%- set controllers = [] -%}
+  {%- for organization in rest.controllers or [] if h.orgName(organization) -%}
+    {%- set controller = {} -%}
+    {%- do h.organization(controller, "name", "controller_id", organization) -%}
+    {%- do controllers.append(controller) -%}
+  {%- endfor -%}
+  {%- do put(target, "controller", controllers) -%}
+  {%- set processors = [] -%}
+  {%- for agreement in rest.dataProcessingAgreements or [] if h.text(agreement.processor) -%}
+    {%- do processors.append({"name": h.text(agreement.processor)}) -%}
+  {%- endfor -%}
+  {%- do put(target, "processor", processors) -%}
+  {%- for key, answer in [("dpia_required", rest.isDpiaRequired), ("dpia_performed", rest.isDpiaPerformedToPersonalData),
+      ("transfer_outside_eea", rest.isTransferOutsideEu)] if h.yesNo(answer) != "unknown" -%}
+    {%- do target.update({key: h.yesNo(answer)}) -%}
+  {%- endfor -%}
+  {%- do put(target, "safeguard", (rest.dataProcessingSafeguards or [])|map(attribute="_label")|select|list) -%}
+{%- endmacro -%}
+
+{#- Metadata standards; also the provenance standard, which DCS has no other place for -#}
+{%- macro addMetadata(list, standard, specification, description) -%}
+  {%- set raw = (standard._raw if standard else none) or {} -%}
+  {%- set name = (raw.name or (standard._value if standard else ""))|default("", true)|string|trim -%}
+  {%- if name -%}
+    {%- set url = ("https://doi.org/" ~ raw.doi if raw.doi else raw.homepage)|default("", true) -%}
+    {%- set url = url or (name if name.startswith("http") else "") -%}
+    {%- do list.append({
+      "language": h.code(specification.language, 3)|lower or language,
+      "metadata_standard_id": {"identifier": url or name, "type": "url" if url else "other"},
+      "description": ([name, description]|select|join(". ")),
+    }) -%}
+  {%- endif -%}
+{%- endmacro -%}
+
+{%- set qualityProcesses = {
+  "calibration": "Calibration of measurements",
+  "repeatSamples": "Repeated samples or measurements",
+  "standardizedMethods": "Standardized methods for data capture and recording",
+  "dataEntryValidation": "Data entry validation",
+  "dataPeerReview": "Data peer review",
+  "usesControlledVocabularies": "Controlled vocabularies",
+  "knownOutcomeSamples": "Measurement of samples with known outcomes",
+} -%}
+{%- set certificates = {
+  "DIN 31644": "din31644", "DINI Certificate for Open Access Repositories and Publication Services 2019": "dini-zertifikat",
+  "ISO 16363": "iso16363", "ISO 16919": "iso16919", "TRAC": "trac", "World Data System Regular Members": "wds",
+  "CoreTrustSeal": "coretrustseal",
+} -%}
+{%- set dataRights = {
+  "no_copyrightable": "The data are legally not copyrightable, there is no legal rights holder.",
+  "principal_investigator": "The principal investigator is the rights holder.",
+  "institute": "The institution is the rights holder.",
+  "intellectual_property": "All consortium members exercise the rights together.",
+} -%}
+{%- set relationTypes = [
+  "IsCitedBy", "Cites", "IsSupplementTo", "IsSupplementedBy", "IsContinuedBy", "Continues", "IsDescribedBy", "Describes",
+  "HasMetadata", "IsMetadataFor", "HasVersion", "IsVersionOf", "IsNewVersionOf", "IsPreviousVersionOf", "IsPartOf",
+  "HasPart", "IsPublishedIn", "IsReferencedBy", "References", "IsDocumentedBy", "Documents", "IsCompiledBy", "Compiles",
+  "IsVariantFormOf", "IsOriginalFormOf", "IsIdenticalTo", "IsReviewedBy", "Reviews", "IsDerivedFrom", "IsSourceOf",
+  "IsRequiredBy", "Requires", "IsObsoletedBy", "Obsoletes", "IsCollectedBy", "Collects",
+] -%}
+
+{#- Where a distribution is stored -#}
+{%- macro host(target, store) -%}
+  {%- set raw = store.name._raw or {} -%}
+  {%- set more = store.storage or {} -%}
+  {%- do put(target, "title", raw.name or h.text(store.name)) -%}
+  {%- do put(target, "description", h.text(store.description)) -%}
+  {%- set homepage = (raw.homepage or "")|string -%}
+  {%- do put(target, "url", homepage if homepage.startswith("http") else "") -%}
+  {%- if raw.doi -%}
+    {%- do target.update({"host_id": [{"identifier": "https://doi.org/" ~ raw.doi, "type": "doi"}]}) -%}
+  {%- endif -%}
+  {%- do put(target, "availability", h.text(store.availability)) -%}
+  {%- do put(target, "geo_location", h.code(store.geographicalLocation, 2)|upper) -%}
+  {%- do put(target, "storage_type", (store.type or [])|map(attribute="_label")|select|join(", ")) -%}
+  {%- for key, answer in [("backup_type", more.backupType), ("backup_frequency", more.backupFrequency)] if answer -%}
+    {%- do put(target, key, (h.text(answer.other) if answer._value == "other" else h.text(answer))|replace("_", " ")) -%}
+  {%- endfor -%}
+  {%- if h.yesNo(more.supportsVersioning) != "unknown" -%}
+    {%- do target.update({"support_versioning": h.yesNo(more.supportsVersioning)}) -%}
+  {%- endif -%}
+  {%- set systems = [] -%}
+  {%- for item in more.pidSystems or [] if item.pidSystem -%}
+    {%- set pidRaw = item.pidSystem._raw or {} -%}
+    {%- do systems.append((pidRaw.abbreviation or pidRaw.name or item.pidSystem._value)|string|lower) -%}
+  {%- endfor -%}
+  {%- do put(target, "pid_system", systems) -%}
+  {%- do put(target, "certified_with", certificates.get(h.text(more.certification)|string)) -%}
+{%- endmacro -%}
+
+{#- Why the access is restricted, and how to get it: `accessRestriction` is said about the whole dataset -#}
+{%- macro distribution(target, item, datasetItem, reuse, rights) -%}
+  {%- set access = (((reuse or {}).accessRestriction or {}).dataCannotOpen) or {} -%}
+  {%- set availability = item.whenAvailable or {} -%}
+  {%- set postponed = availability.postponedAvailability or {} -%}
+  {%- set technical = item.technicalAvailability or {} -%}
+  {%- set mode = {"open": "open", "shared": "restricted", "closed": "closed"}.get(h.text(technical.accessMode)|string) -%}
+  {%- do target.update({
+    "title": h.text(item.name) or h.text(datasetItem.name) or "Distribution",
+    "data_access": mode or "closed",
+  }) -%}
+  {%- do put(target, "description", h.text(item.description)) -%}
+  {%- do put(target, "access_url", h.url(technical.accessUrl)) -%}
+  {%- do put(target, "download_url", h.url(technical.downloadUrl)) -%}
+  {%- set available = h.text(postponed.exactStartDate) -%}
+  {%- do put(target, "issued", available or h.text(datasetItem.issueDate)) -%}
+  {%- do put(target, "available_until", h.text(availability.endDate)) -%}
+  {%- set volume = h.text(((item.dataVolume or {}).largeVolume or {}).estimatedVolume)|replace(",", ".")|float(none) -%}
+  {%- if volume -%}
+    {%- do target.update({"byte_size": (volume * 1000000000)|int}) -%}
+  {%- endif -%}
+
+  {%- set formats = [] -%}
+  {%- set formatReasons = [] -%}
+  {%- for formatItem in item.formats if formatItem.name -%}
+    {%- do formats.append(((formatItem.name._raw or {}).name or formatItem.name._value)|string) -%}
+    {%- set reason = formatItem.noStandardReason -%}
+    {%- if reason and h.yesNo(formatItem.isStandard) == "no" -%}
+      {%- do formatReasons.append(formats|last ~ ": " ~ {
+        "no_format": "there is no standard format for this type of data",
+        "optimalization": "optimized for processing speed or volume",
+      }.get(h.text(reason)|string, h.text(reason))) -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- do put(target, "format", formats) -%}
+  {%- do put(target, "format_justification", formatReasons|join("; ")) -%}
+
+  {#- DCS requires the address of the licence and the date from which it applies; a licence without an address
+      goes to `rights` of the dataset -#}
+  {%- set licensing = item.licensing or {} -%}
+  {%- set candidates = [] -%}
+  {%- for licence in licensing.licenses or [] -%}
+    {%- do candidates.append((licence.license, h.text(licence.startDate))) -%}
+  {%- endfor -%}
+  {%- do candidates.append(((licensing.notYetDecidedLicense or {}).licenseBasedOnLicenseSelector, "")) -%}
+  {%- set licences = [] -%}
+  {%- for licence, start in candidates if licence and h.text(licence) -%}
+    {%- set ref = ((licence._raw or {}).url or h.url(licence))|default("", true)|string -%}
+    {%- if ref.startswith("http") -%}
+      {%- do licences.append({"license_ref": ref, "start_date": start or target.issued or modifiedDate}) -%}
+    {%- else -%}
+      {%- do rights.append("Licence of " ~ target.title ~ ": " ~ h.text(licence)) -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- do put(target, "license", licences) -%}
+
+  {%- if item.dataStorage and h.text(item.dataStorage.name) -%}
+    {%- set place = {} -%}
+    {%- do host(place, item.dataStorage) -%}
+    {%- do target.update({"host": place}) -%}
+  {%- endif -%}
+
+  {%- set standards = [] -%}
+  {%- for ontology in item.usedOntologies if h.url(ontology.url) -%}
+    {%- do standards.append(h.url(ontology.url)) -%}
+  {%- endfor -%}
+  {%- do put(target, "conforms_to", standards) -%}
+
+  {%- if target.data_access != "open" or available -%}
+    {%- set reasons = [h.text((postponed.embargoPeriod or {}).reason), h.text(postponed.noEmbargoReasonForPostponedAvailability)] -%}
+    {%- if h.yesNo((access.legalReason or {}).isPrivacyReason) == "yes" -%}{%- do reasons.append("Protection of privacy") -%}{%- endif -%}
+    {%- if h.yesNo((access.legalReason or {}).isIntellectualPropertyReason) == "yes" -%}{%- do reasons.append("Protection of intellectual property") -%}{%- endif -%}
+    {%- do reasons.extend([h.text(access.businessReason), h.text(access.otherReason)]) -%}
+    {%- if not mode -%}{%- do reasons.append("The access has not been decided yet") -%}{%- endif -%}
+    {%- do put(target, "restriction_explanation", reasons|select|join("; ")) -%}
+  {%- endif -%}
+  {%- set protocol = h.text(technical.usedStandardProtocol) -%}
+  {%- do put(target, "access_methods", [
+    "Protocol: " ~ protocol if protocol else "", h.text((access.accessProcess or {}).description),
+  ]|select|join("; ")) -%}
+{%- endmacro -%}
+
+{#- Datasets -#}
+{%- set datasets = [] -%}
+{%- for item in data.datasets -%}
+  {%- set localId = {"identifier": "urn:uuid:" ~ item.uuid, "type": "other"} -%}
+  {%- set identifiers = [] -%}
+  {%- for identifier in item.identifiers -%}
+    {%- do h.addIdentifier(identifiers, identifier.type, identifier.value) -%}
+  {%- endfor -%}
+  {#- the local identifier is always there: the services that connect plans and repositories use it -#}
+  {%- do identifiers.append(localId) -%}
+  {%- set found = {} -%}
+  {%- for key, list in [("collection", shared.collections), ("metadata", shared.metadataSpecifications),
+      ("documentation", shared.documentationSpecifications), ("organisationStrategy", shared.organisationStrategies),
+      ("preservationStrategy", shared.preservationStrategies), ("reuseRestriction", shared.reuseRestrictions)] -%}
+    {%- for candidate in list if item[key] and candidate.uuid == item[key] -%}
+      {%- do found.update({key: candidate}) -%}
+    {%- endfor -%}
+  {%- endfor -%}
+  {%- set collection = found.collection or {} -%}
+  {%- set reuse = found.reuseRestriction or {} -%}
+
+  {%- set dataset = {
+    "dataset_id": identifiers[0],
+    "title": h.text(item.name) or "Dataset " ~ loop.index,
+    "is_reused": false,
+  } -%}
+  {%- do put(dataset, "alternate_identifier", identifiers[1:]) -%}
+  {%- do put(dataset, "description", h.text(item.description)) -%}
+  {%- do put(dataset, "issued", h.text(item.issueDate)) -%}
+  {%- do put(dataset, "language", h.code(item.language, 3)|lower) -%}
+
+  {%- set creators = [] -%}
+  {%- for creatorItem in item.creators if h.text(creatorItem.name) -%}
+    {%- set creator = {} -%}
+    {%- do h.person(creator, creatorItem, "creator_id") -%}
+    {%- if creator not in creators -%}
+      {%- do creators.append(creator) -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- do put(dataset, "creator", creators) -%}
+  {%- set publisher = {} -%}
+  {%- do h.organization(publisher, "name", "publisher_id", item.hasPublisher) -%}
+  {%- do put(dataset, "publisher", publisher) -%}
+
+  {%- if item.type -%}
+    {%- set coar = item.type._raw or {} -%}
+    {%- do put(dataset, "type", coar.label or h.text(item.type)) -%}
+    {%- if coar.id and coar.label -%}
+      {%- do dataset.update({"type_id": {"identifier": "http://purl.org/coar/resource_type/" ~ coar.id, "type": "coar"}}) -%}
+    {%- endif -%}
+  {%- endif -%}
+
+  {%- set keywords = [] -%}
+  {%- set subjects = [] -%}
+  {%- set fordScheme = "https://vocabs.ccmm.cz/registry/codelist/SubjectCategory/" -%}
+  {%- for keyword in item.keywords if keyword and keyword._value -%}
+    {%- set ford = keyword._raw or {} -%}
+    {%- do keywords.append(ford.label_en or keyword._value) -%}
+    {%- if ford.slug and ford.label_en -%}
+      {%- do subjects.append({
+        "title": ford.label_en, "classification_code": ford.id|string, "uri": fordScheme ~ ford.slug, "scheme_uri": fordScheme,
+      }) -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- do put(dataset, "keyword", keywords) -%}
+  {%- do put(dataset, "subject", subjects) -%}
+
+  {#- Dates -#}
+  {%- set times = [] -%}
+  {%- set period = {} -%}
+  {%- do put(period, "start", h.text(collection.startDate)) -%}
+  {%- do put(period, "end", h.text(collection.endDate)) -%}
+  {%- set created = h.text(collection.dateCreated) -%}
+  {%- if period|length == 2 -%}
+    {%- do times.append(dict({"date_type": "Collected"}, **period)) -%}
+    {%- if not created -%}
+      {#- data are created while they are collected; CCMM requires a date of the type Created -#}
+      {%- do times.append(dict({"date_type": "Created"}, **period)) -%}
+    {%- endif -%}
+  {%- elif period -%}
+    {%- do times.append({"date_type": "Collected", "date": period.start or period.end}) -%}
+  {%- endif -%}
+  {%- if created -%}
+    {%- do times.append({"date_type": "Created", "date": created}) -%}
+  {%- endif -%}
+  {%- if dataset.issued -%}
+    {%- do times.append({"date_type": "Issued", "date": dataset.issued}) -%}
+  {%- endif -%}
+  {%- for distributionItem in item.distributions -%}
+    {%- set available = h.text(((distributionItem.whenAvailable or {}).postponedAvailability or {}).exactStartDate) -%}
+    {%- if available and times|selectattr("date_type", "equalto", "Available")|list|length == 0 -%}
+      {%- do times.append({"date_type": "Available", "date": available}) -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- do put(dataset, "time_reference", times) -%}
+
+  {#- Sensitive data and ethics -#}
+  {%- set sensitive = h.yesNo(collection.isSensitiveDataCollection) -%}
+  {%- set sensitiveData = collection.sensitiveDataCollection or {} -%}
+  {%- set personal = h.yesNo(sensitiveData.isPersonalDataCollection) if sensitive == "yes" else sensitive -%}
+  {%- if personal == "yes" -%}
+    {%- set processing = {} -%}
+    {%- do personalDataProcessing(processing, collection) -%}
+    {%- do put(dataset, "personal_data_processing", processing) -%}
+    {%- if h.yesNo(sensitiveData.isOtherSensitiveDataCollection) != "yes" and processing.gdpr_category == "standard" -%}
+      {%- set sensitive = "no" -%}
+    {%- endif -%}
+  {%- endif -%}
+  {%- do dataset.update({"personal_data": personal, "sensitive_data": sensitive}) -%}
+  {%- set security = [] -%}
+  {%- for measure in (sensitiveData.otherSensitiveDataCollection or {}).securityMeasures or [] if h.text(measure.name) -%}
+    {%- set entry = {"title": h.text(measure.name)} -%}
+    {%- do put(entry, "description", h.text(measure.description)) -%}
+    {%- do security.append(entry) -%}
+  {%- endfor -%}
+  {%- do put(dataset, "security_and_privacy", security) -%}
+  {%- set review = {} -%}
+  {%- set reviewItem = collection.ethicalReview or {} -%}
+  {%- do put(review, "committee", h.text(reviewItem.ethicalCommitteeName)) -%}
+  {%- do put(review, "approval_number", h.text(reviewItem.ethicalCommitteeApprovalNumber)) -%}
+  {%- do put(review, "report", h.url(reviewItem.ethicalReviewLinkDocument)) -%}
+  {%- if review -%}
+    {%- do dataset.update({"ethics_review": [review]}) -%}
+  {%- endif -%}
+  {%- set cannotOpen = (reuse.accessRestriction or {}).dataCannotOpen or {} -%}
+  {%- do put(dataset, "location_restriction", {"no": "none", "eu": "eu", "country": "country", "institute": "institution"}.get(
+    h.text(((cannotOpen.legalReason or {}).privacyReason or {}).locationOfData)|string)) -%}
+
+  {#- Quality, metadata and documentation -#}
+  {%- set quality = [] -%}
+  {%- set processes = (collection.isEquipmentCollection or {}).usesQualityProcesses or {} -%}
+  {%- for key, label in qualityProcesses.items() if h.yesNo(processes[key]) == "yes" -%}
+    {%- do quality.append(label) -%}
+  {%- endfor -%}
+  {%- if h.yesNo(processes.otherQualityProcesses) == "yes" -%}
+    {%- do quality.append(h.text(processes.otherQualityProcesses.other)) -%}
+  {%- endif -%}
+  {%- do quality.extend((collection.monitoringIntegrityAfterCollection or [])|map(attribute="_label")|list) -%}
+  {%- do put(dataset, "data_quality_assurance", quality|select|list) -%}
+  {%- set metadata = [] -%}
+  {%- if found.metadata -%}
+    {%- do addMetadata(metadata, (found.metadata.standardMetadata or {}).identifier, found.metadata, h.text(found.metadata.description)) -%}
+    {%- do addMetadata(metadata, (found.metadata.provenanceDocumented or {}).standardProvenanceUsed, found.metadata, "Standard for provenance documentation") -%}
+  {%- endif -%}
+  {%- do put(dataset, "metadata", metadata) -%}
+  {%- set documentation = found.documentation or {} -%}
+  {%- set documentationFormat = h.text(documentation.format) -%}
+  {%- do put(dataset, "documentation", [
+    h.text(documentation.description), "Format: " ~ documentationFormat if documentationFormat else "",
+  ]|select|join("\n")) -%}
+  {%- do put(dataset, "naming_convention", h.text(((found.organisationStrategy or {}).fileNamingConvention or {}).agreementOnFileNamingConvention)) -%}
+  {%- do put(dataset, "target_audience", {
+    "no": "Only the project team",
+    "same_domain": "Researchers in the same field",
+    "other_domain": "Researchers in other fields",
+  }.get(h.text(reuse.potentialDataUsers)|string)) -%}
+  {%- set useCase = h.text(reuse.otherPotentialDataUsersUseCase) -%}
+  {%- if useCase and dataset.target_audience -%}
+    {%- do dataset.update({"target_audience": dataset.target_audience ~ ": " ~ useCase}) -%}
+  {%- endif -%}
+
+  {#- Preservation -#}
+  {%- set preservation = found.preservationStrategy or {} -%}
+  {%- set statement = preservation.preservationStatement or {} -%}
+  {%- do put(dataset, "preservation_statement", [h.text(statement.description), h.url(statement.documentLink)]|select|join("\n")) -%}
+  {%- set years = h.text((preservation.longTermStorageAfterProject or {}).minimumLifeTimeYears)|float(none) -%}
+  {%- if years is not none -%}
+    {%- do dataset.update({"minimum_retention_years": years|int}) -%}
+  {%- endif -%}
+
+  {#- Instruments and tools -#}
+  {%- set resources = [] -%}
+  {%- for instrument in (collection.equipmentCollection or {}).instruments or [] if h.text(instrument.name) -%}
+    {%- set resource = {"name": h.text(instrument.name)} -%}
+    {%- do put(resource, "description", h.text(instrument.description)) -%}
+    {%- if h.url(instrument.url) -%}
+      {%- do resource.update({"technical_resource_id": [{"identifier": h.url(instrument.url), "type": "url"}]}) -%}
+    {%- endif -%}
+    {%- do resources.append(resource) -%}
+  {%- endfor -%}
+  {%- for tool in shared.tools if tool.uuid in item.tools and h.text(tool.name) -%}
+    {%- set resource = {"name": h.text(tool.name)} -%}
+    {%- do put(resource, "description", h.text(tool.description)) -%}
+    {%- set ids = [] -%}
+    {%- do h.addIdentifier(ids, (tool.identifier or {}).type, (tool.identifier or {}).value) -%}
+    {%- do put(resource, "technical_resource_id", ids) -%}
+    {%- do resources.append(resource) -%}
+  {%- endfor -%}
+  {%- do put(dataset, "technical_resource", resources) -%}
+
+  {#- Relations: the KM asks for them as text, so only the DataCite names are taken as they are -#}
+  {%- set related = [] -%}
+  {%- for reference in item.qualifiedReferences -%}
+    {%- set relation = h.text(reference.relationship)|replace(" ", "")|string -%}
+    {%- set known = [] -%}
+    {%- for name in relationTypes if name|lower == relation|lower -%}{%- do known.append(name) -%}{%- endfor -%}
+    {%- do h.addIdentifier(related, reference.identifier.type, reference.identifier.value, {"relation_type": known|first or "References"}) -%}
+  {%- endfor -%}
+  {%- do put(dataset, "related_identifier", related) -%}
+
+  {%- set arrangement = (reuse.accessRestriction or {}).dataRightsArrangement or {} -%}
+  {%- set rights = [dataRights.get(h.text(arrangement)|string) or h.text(arrangement.other) or h.text(arrangement)] -%}
+  {%- set distributions = [] -%}
+  {%- for distributionItem in item.distributions -%}
+    {%- set entry = {} -%}
+    {%- do distribution(entry, distributionItem, item, reuse, rights) -%}
+    {%- do distributions.append(entry) -%}
+  {%- endfor -%}
+  {%- do put(dataset, "distribution", distributions) -%}
+  {%- do put(dataset, "rights", rights|select|join("\n")) -%}
+  {%- do datasets.append(dataset) -%}
+{%- endfor -%}
+
+{#- Data of others that the project reuses -#}
+{%- for item in data.reusingData.consideredDatasets if h.yesNo(item.isReused) == "yes" and h.text(item.name) -%}
+  {%- set identifiers = [] -%}
+  {%- do h.addIdentifier(identifiers, (item.identifier or {}).type, (item.identifier or {}).value) -%}
+  {%- do datasets.append({
+    "dataset_id": identifiers|first or {"identifier": "urn:uuid:" ~ item.uuid, "type": "other"},
+    "title": h.text(item.name),
+    "is_reused": true,
+    "personal_data": "unknown",
+    "sensitive_data": "unknown",
+  }) -%}
+{%- endfor -%}
+
+{#- A document lists a profile only if it is valid against its schema: DCS needs a contact, and the schema of
+    OSTrails (based on DCS 1.2) does not know the access `restricted` -#}
+{%- set conformsTo = [] -%}
+{%- if contacts -%}
+  {%- set restricted = [] -%}
+  {%- for dataset in datasets -%}
+    {%- do restricted.extend((dataset.distribution or [])|selectattr("data_access", "equalto", "restricted")|list) -%}
+  {%- endfor -%}
+  {%- do conformsTo.append(spec.profile.dcs) -%}
+  {%- if not restricted -%}{%- do conformsTo.append(spec.profile.ostrails) -%}{%- endif -%}
+  {%- do conformsTo.append(spec.profile.czech) -%}
+{%- endif -%}
+
+{%- set dmp = {
+  "dmp_id": {"identifier": ctx.config.clientUrl ~ "/projects/" ~ ctx.project.uuid, "type": "url"},
+  "title": ctx.project.name,
+  "language": language,
+  "created": ctx.project.createdAt|datetime_format("%Y-%m-%dT%H:%M:%SZ"),
+  "modified": ctx.project.updatedAt|datetime_format("%Y-%m-%dT%H:%M:%SZ"),
+  "ethical_issues_exist": ethicalIssues,
+  "dataset": datasets,
+} -%}
+{%- do put(dmp, "conforms_to", conformsTo) -%}
+{%- do put(dmp, "description", ctx.project.description or "") -%}
+{%- if ctx.questionnaire.versions -%}
+  {%- do put(dmp, "version", (ctx.questionnaire.versions|sort(attribute="createdAt")|last).name) -%}
+{%- endif -%}
+{%- do put(dmp, "ethical_issues_description", ethicsTexts|select|unique|join("; ")) -%}
+{%- do put(dmp, "ethical_issues_report", ethicsReports|select|first) -%}
+{%- if contacts -%}
+  {%- set contact = {
+    "name": contacts[0].name, "mbox": contacts[0].mbox, "contact_id": contacts[0].contributor_id,
+  } -%}
+  {%- do put(contact, "affiliation", contacts[0].affiliation) -%}
+  {%- do dmp.update({"contact": contact}) -%}
+{%- endif -%}
+{%- do put(dmp, "contributor", contributors) -%}
+{%- do put(dmp, "project", projects) -%}
+{%- do put(dmp, "cost", costs) -%}
+{%- do put(dmp, "policy", policies) -%}
+{%- set madmp = {"@context": spec.profile.context, "dmp": dmp} -%}

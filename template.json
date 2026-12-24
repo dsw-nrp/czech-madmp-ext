@@ -1,0 +1,40 @@
+{
+    "id": "dmp.eosc.cz.czech-madmp",
+    "version": "1.0.0",
+    "name": "Czech maDMP",
+    "description": "Machine-actionable data management plan for the Czech National Repository Platform: RDA DMP Common Standard 1.3 with OSTrails and Czech fields",
+    "license": "Apache-2.0",
+    "language": "en",
+    "metamodelVersion": "19.0",
+    "allowedPackages": [
+        {
+            "id": "dmp.eosc.cz.czech-nrp-km",
+            "minVersion": "1.0.2",
+            "maxVersion": null
+        }
+    ],
+    "formats": [
+        {
+            "uuid": "29fb75b6-3ff9-441e-974c-954f013fc50c",
+            "name": "JSON",
+            "icon": "far fa-file",
+            "steps": [
+                {
+                    "name": "jinja",
+                    "options": {
+                        "template": "src/madmp.json.j2",
+                        "content-type": "application/json",
+                        "extension": "json"
+                    }
+                }
+            ]
+        }
+    ],
+    "_tdk": {
+        "version": "5.1.0",
+        "readmeFile": "README.md",
+        "files": [
+            "src/**/*"
+        ]
+    }
+}

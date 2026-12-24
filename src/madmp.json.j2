@@ -1,0 +1,3 @@
+{#- maDMP for the Czech environment, see docs/reference.md -#}
+{%- import "src/mapping/madmp.j2" as mapping with context -%}
+{{ mapping.madmp|tojson(2) }}

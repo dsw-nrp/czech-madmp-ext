@@ -1,0 +1,106 @@
+{#- Small tools for the mapping. A macro can return only text, so what builds an object writes into `target`. -#}
+
+{#- Set a value unless it is empty: the document has no empty strings, lists or objects. -#}
+{%- macro put(target, key, value) -%}
+  {%- set clean = value|trim if value is string else value -%}
+  {%- if clean or clean is number -%}
+    {%- do target.update({key: clean}) -%}
+  {%- endif -%}
+{%- endmacro -%}
+
+{#- Text of an answer without Markdown -#}
+{%- macro text(item) -%}
+  {%- if item and item._value is defined and item._value is not none -%}
+    {%- set reply = dc.questionnaire.replies.get(item._path) if item._path else none -%}
+    {%- if reply and reply.markdown_plain -%}
+      {{- reply.markdown_plain|trim|safe -}}
+    {%- else -%}
+      {{- item._value|string|trim|safe -}}
+    {%- endif -%}
+  {%- endif -%}
+{%- endmacro -%}
+
+{#- Answer to a yes/no question as DCS yes/no/unknown -#}
+{%- macro yesNo(item) -%}
+  {%- if item and item._value is sameas true -%}yes{%- elif item and item._value is sameas false -%}no{%- else -%}unknown{%- endif -%}
+{%- endmacro -%}
+
+{#- A web address, else nothing: DCS wants a URL in these places -#}
+{%- macro url(item) -%}
+  {%- set value = (item._value if item else "")|default("", true)|string|trim -%}
+  {%- if value.startswith("http://") or value.startswith("https://") -%}{{ value|safe }}{%- endif -%}
+{%- endmacro -%}
+
+{#- Code of a language, currency or country chosen from its list, else the answer itself if it looks like a code -#}
+{%- macro code(item, length) -%}
+  {%- if item -%}
+    {%- set value = (item._raw.code if item._raw else none)|default(item._value, true)|default("", true)|string|trim -%}
+    {%- if value|length == length and value.isalpha() and value.isascii() -%}{{ value }}{%- endif -%}
+  {%- endif -%}
+{%- endmacro -%}
+
+{#- Name of an organization from ROR; `name` is what the older ROR API returns -#}
+{%- macro orgName(item) -%}
+  {%- if item and item._raw -%}
+    {%- set display = [] -%}
+    {%- for name in item._raw.names or [] if "ror_display" in name.types -%}
+      {%- do display.append(name.value) -%}
+    {%- endfor -%}
+    {{- (display|first or item._raw.name or item._value)|default("", true)|safe -}}
+  {%- elif item -%}
+    {{- item._value|default("", true)|safe -}}
+  {%- endif -%}
+{%- endmacro -%}
+
+{#- Name and identifier of an organization. Where DCS requires an identifier and there is only a name, the name
+    is the identifier of the type `other`. -#}
+{%- macro organization(target, nameKey, idKey, item, required=false) -%}
+  {%- set name = orgName(item)|trim -%}
+  {%- set id = (item._raw.id if item and item._raw else "")|default("", true)|string -%}
+  {%- do put(target, nameKey, name) -%}
+  {%- if id.startswith("https://ror.org/") -%}
+    {%- do target.update({idKey: {"identifier": id, "type": "ror"}}) -%}
+  {%- elif required and name -%}
+    {%- do target.update({idKey: {"identifier": name, "type": "other"}}) -%}
+  {%- endif -%}
+{%- endmacro -%}
+
+{#- Add {identifier, type} made of a typed value (the type comes from FAIRsharing or is free text) to a list -#}
+{%- macro addIdentifier(list, typeItem, valueItem, extra={}) -%}
+  {%- set value = (valueItem._value if valueItem else "")|default("", true)|string|trim -%}
+  {%- set raw = (typeItem._raw if typeItem else none) or {} -%}
+  {%- set name = (raw.abbreviation or raw.name or (typeItem._value if typeItem else ""))|default("", true)|string|trim|lower -%}
+  {%- if value -%}
+    {%- if value.startswith("10.") or "doi.org/10." in value -%}
+      {%- set type = "doi" -%}
+    {%- elif "hdl.handle.net/" in value or name in ["handle", "hdl", "handle system"] -%}
+      {%- set type = "handle" -%}
+    {%- elif value.startswith("http") -%}
+      {%- set type = "url" -%}
+    {%- else -%}
+      {%- set type = name or "other" -%}
+    {%- endif -%}
+    {%- do list.append(dict({"identifier": value, "type": type}, **extra)) -%}
+  {%- endif -%}
+{%- endmacro -%}
+
+{#- Name, e-mail, affiliation and identifier of a person -#}
+{%- macro person(target, item, idKey) -%}
+  {%- do put(target, "name", text(item.name)|trim) -%}
+  {%- set email = (item.email._value if item.email else "")|default("", true)|trim -%}
+  {%- if "@" in email -%}
+    {%- do target.update({"mbox": email}) -%}
+  {%- endif -%}
+  {%- set orcid = (((item.orcid._raw or {}).get("orcid-id") or item.orcid._value) if item.orcid else "")|default("", true)|string -%}
+  {%- set orcid = (orcid|trim).split("/")|last -%}
+  {%- if orcid|length == 19 and orcid.count("-") == 3 -%}
+    {%- do target.update({idKey: {"identifier": orcid, "type": "orcid"}}) -%}
+  {%- else -%}
+    {%- do target.update({idKey: {"identifier": "urn:uuid:" ~ item.uuid, "type": "other"}}) -%}
+  {%- endif -%}
+  {%- set affiliation = {} -%}
+  {%- do organization(affiliation, "name", "affiliation_id", item.affiliation, required=true) -%}
+  {%- if affiliation -%}
+    {%- do target.update({"affiliation": [affiliation]}) -%}
+  {%- endif -%}
+{%- endmacro -%}
