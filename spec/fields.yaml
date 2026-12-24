@@ -1,0 +1,465 @@
+# The single source of the Czech maDMP profile. `spec/build.py` generates from it:
+#   schema/*.json, docs/reference.md, docs/mapping-km.md and src/profile.j2
+#
+# How to read an entry of `fields` and `objects`:
+#   type      string | text | date | uri | integer | <enum> | <object> | [<any of these>]
+#             (string and text are the same in JSON; text says that it may be long prose)
+#   required  required inside its object (never for a field added to a DCS object)
+#   iri       term of an existing vocabulary; without it the term is <base>ns#<name>
+#   km        where the document template takes it from (json.key annotations of the KM),
+#             or `gap: <what is missing>`
+#   ccmm      the CCMM 2.0 property it feeds
+version: 1.0.0
+# shortcut: not registered at w3id.org yet, register it before the first public release
+base: https://w3id.org/dmp-eosc-cz/madmp/
+title: Czech maDMP profile
+dcs:
+  schema: dcs-1.3.schema.json
+  iri: https://github.com/RDA-DMP-Common/RDA-DMP-Common-Standard/tree/master/examples/JSON/JSON-schema/1.3
+ostrails:
+  iri: https://github.com/OSTrails/ostrails-madmp-ap
+
+prefixes:
+  dcso: https://w3id.org/dcso/ns/core#
+  dcterms: http://purl.org/dc/terms/
+  dcat: http://www.w3.org/ns/dcat#
+  foaf: http://xmlns.com/foaf/0.1/
+  schema: http://schema.org/
+  dpv: https://w3id.org/dpv#
+  gdpr: https://w3id.org/dpv/legal/eu/gdpr#
+  datacite: https://w3id.org/tib/datacite/vocab/
+
+# Where the DCS objects are in the document ("[]" = each item of the list)
+locations:
+  dmp: dmp
+  project: dmp.project[]
+  funding: dmp.project[].funding[]
+  cost: dmp.cost[]
+  dataset: dmp.dataset[]
+  distribution: dmp.dataset[].distribution[]
+
+enums:
+  DataAccess:
+    dcs: DataAccess
+  Booleanish:
+    dcs: Booleanish
+  DateType:
+    description: Kind of date, from the DataCite dateType list
+    values:
+      Created: {text: The data were created, iri: datacite:dateType/Created}
+      Collected: {text: The data were collected (usually an interval), iri: datacite:dateType/Collected}
+      Issued: {text: The dataset was or will be published, iri: datacite:dateType/Issued}
+      Available: {text: "The dataset becomes accessible, e.g. at the end of an embargo", iri: datacite:dateType/Available}
+      Updated: {text: The dataset was updated, iri: datacite:dateType/Updated}
+      Valid: {text: The data are valid, iri: datacite:dateType/Valid}
+  LegalBasis:
+    description: Lawfulness of processing, GDPR Article 6(1)
+    values:
+      consent: {text: "Article 6(1)(a): the data subject gave consent", iri: gdpr:A6-1-a}
+      contract: {text: "Article 6(1)(b): performance of a contract", iri: gdpr:A6-1-b}
+      legal_obligation: {text: "Article 6(1)(c): compliance with a legal obligation", iri: gdpr:A6-1-c}
+      vital_interests: {text: "Article 6(1)(d): protection of vital interests", iri: gdpr:A6-1-d}
+      public_interest: {text: "Article 6(1)(e): task in the public interest or official authority", iri: gdpr:A6-1-e}
+      legitimate_interests: {text: "Article 6(1)(f): legitimate interests", iri: gdpr:A6-1-f}
+  SpecialCategoryCondition:
+    description: Condition that allows processing special categories, GDPR Article 9(2)
+    values:
+      explicit_consent: {text: "Article 9(2)(a)", iri: gdpr:A9-2-a}
+      employment_social_security: {text: "Article 9(2)(b)", iri: gdpr:A9-2-b}
+      vital_interests: {text: "Article 9(2)(c)", iri: gdpr:A9-2-c}
+      not_for_profit_body: {text: "Article 9(2)(d)", iri: gdpr:A9-2-d}
+      made_public: {text: "Article 9(2)(e)", iri: gdpr:A9-2-e}
+      legal_claims: {text: "Article 9(2)(f)", iri: gdpr:A9-2-f}
+      substantial_public_interest: {text: "Article 9(2)(g)", iri: gdpr:A9-2-g}
+      health_care: {text: "Article 9(2)(h)", iri: gdpr:A9-2-h}
+      public_health: {text: "Article 9(2)(i)", iri: gdpr:A9-2-i}
+      research: {text: "Article 9(2)(j): archiving in the public interest, research or statistics", iri: gdpr:A9-2-j}
+  GdprCategory:
+    description: Whether the personal data belong to the special categories
+    values:
+      standard: {text: No special categories and no data on criminal convictions}
+      special: {text: Special categories (Article 9) or criminal convictions and offences (Article 10)}
+  SpecialCategory:
+    description: Special categories of personal data, GDPR Articles 9(1) and 10
+    values:
+      racial_or_ethnic_origin: {text: Racial or ethnic origin}
+      political_opinions: {text: Political opinions}
+      religious_or_philosophical_beliefs: {text: Religious or philosophical beliefs}
+      trade_union_membership: {text: Trade union membership}
+      genetic: {text: Genetic data}
+      biometric: {text: Biometric data used to identify a person}
+      health: {text: Data concerning health}
+      sex_life_or_sexual_orientation: {text: Sex life or sexual orientation}
+      criminal_convictions: {text: Criminal convictions and offences (Article 10)}
+  Identifiability:
+    description: How far persons can be identified in the stored data
+    values:
+      anonymous: {text: "Fully anonymized; persons can no longer be identified. `personal_data` stays `yes`, because personal data were collected"}
+      pseudonymous: {text: "Pseudonymized; identification needs additional information kept apart"}
+      identifiable: {text: Persons can be identified}
+  LocationRestriction:
+    description: Where the data may be stored
+    values:
+      none: {text: No restriction}
+      eu: {text: The data must stay in the EU}
+      country: {text: The data must stay in the country}
+      institution: {text: The data must stay in the institution}
+  DepositStatus:
+    description: State of the deposit in a repository
+    values:
+      planned: {text: The repository is chosen and nothing is there yet}
+      draft: {text: A draft record exists}
+      published: {text: The record is published}
+
+# Types of identifiers that DCS leaves open and that Czech documents need.
+# They are values of the existing `type` properties, no new fields.
+identifier_types:
+  cep:
+    text: Project code in the Czech information system on research and development (IS VaVaI, part CEP)
+    where: project.project_id, funding.grant_id
+    example: SS00000000
+  riv:
+    text: Result code in the Czech information system on research and development (IS VaVaI, part RIV)
+    where: dataset.alternate_identifier, dmp.related_identifier, dataset.related_identifier
+    example: "RIV/00000000:_____/27:00000000"
+  ico:
+    text: Czech registration number of an organization (IČO), for organizations without a ROR ID
+    where: affiliation_id, funder_id, publisher_id, controller_id, processor_id
+    example: "00000000"
+
+objects:
+  Identifier:
+    description: An identifier and its type, as everywhere in DCS
+    properties:
+      identifier: {type: string, required: true, text: The identifier, example: "https://ror.org/03kqpb082"}
+      type: {type: string, required: true, iri: "dcso:identifierType", text: "Type of the identifier, e.g. ror, ico, url, doi, handle, other", example: ror}
+  Policy:
+    description: A policy or procedure that applies to the project
+    properties:
+      title: {type: string, required: true, text: Name of the policy, example: Research data policy of Example University, km: policies.name}
+      description: {type: text, text: What it says about data management, km: policies.description}
+      url: {type: uri, text: Where to read it, example: "https://example.org/policy", km: policies.url}
+  Programme:
+    description: A funding programme
+    properties:
+      title: {type: string, required: true, text: Name of the programme, example: Environment for Life}
+      programme_id: {type: Identifier, text: Code or IRI of the programme}
+  Call:
+    description: A call for proposals
+    properties:
+      title: {type: string, required: true, text: Name of the call, example: 5th public call}
+      call_id: {type: Identifier, text: Code or IRI of the call}
+  Publisher:
+    description: The organization that makes the dataset available
+    properties:
+      name: {type: string, required: true, text: Name of the organization, example: Czech Technical University in Prague}
+      publisher_id: {type: Identifier, text: "Identifier of the organization, preferably a ROR ID"}
+  Subject:
+    description: A field of research or another classification entry
+    properties:
+      title: {type: string, required: true, text: Label of the field, example: Environmental sciences}
+      classification_code: {type: string, text: Code in the scheme, example: "10511"}
+      uri: {type: uri, text: IRI of the field, example: "https://vocabs.ccmm.cz/registry/codelist/SubjectCategory/10000/10500/10511"}
+      scheme_uri: {type: uri, text: IRI of the scheme, example: "https://vocabs.ccmm.cz/registry/codelist/SubjectCategory/"}
+  TimeReference:
+    description: "A date (`date`) or an interval (`start` and `end`) in the life of the dataset"
+    one_of: [[date], [start, end]]
+    properties:
+      date_type: {type: DateType, required: true, text: What happened then, example: Collected}
+      date: {type: date, text: The day, example: "2027-06-30"}
+      start: {type: date, text: First day of the interval, example: "2026-04-01"}
+      end: {type: date, text: Last day of the interval, example: "2027-03-31"}
+  PersonalDataProcessing:
+    description: How the personal data in the dataset are processed
+    properties:
+      purpose: {type: text, iri: "dpv:hasPurpose", text: Purpose of the processing, km: collections…isPersonalDataCollection.purpose}
+      legal_basis: {type: LegalBasis, iri: "dpv:hasLegalBasis", text: Legal basis of the processing, example: public_interest, km: collections…underLegalBasis}
+      gdpr_category: {type: GdprCategory, text: Whether special categories are processed, example: standard, km: collections…categoryGdpr}
+      special_category: {type: "[SpecialCategory]", text: Which special categories, example: [health], km: "collections…categoryGdpr.whichSpecial (by label, the choices have no codes)"}
+      special_category_condition: {type: SpecialCategoryCondition, text: Condition for special categories, example: research, km: collections…categoryGdpr.specialCategoryGdprExemption}
+      identifiability: {type: Identifiability, text: Level of identifiability of the stored data, example: pseudonymous, km: "collections…isFullyAnonymized, isPseudonymized"}
+      controller: {type: "[Controller]", iri: "dpv:hasDataController", text: Data controllers, km: collections…controllers.controller}
+      processor: {type: "[Processor]", iri: "dpv:hasDataProcessor", text: Data processors, km: collections…dataProcessingAgreements.processor}
+      dpia_required: {type: Booleanish, text: Whether a data protection impact assessment is needed, example: "yes", km: collections…isDpiaRequired}
+      dpia_performed: {type: Booleanish, text: Whether it was carried out, example: "no", km: collections…isDpiaPerformedToPersonalData}
+      transfer_outside_eea: {type: Booleanish, text: Whether the data are transferred outside the EU/EEA, example: "no", km: collections…safeguards.isTransferOutsideEu}
+      safeguard: {type: "[text]", text: Technical and organizational safeguards, km: collections…safeguards.safeguardsDescription}
+  Controller:
+    description: A data controller
+    properties:
+      name: {type: string, required: true, text: Name of the controller}
+      controller_id: {type: Identifier, text: Identifier of the controller}
+  Processor:
+    description: A data processor
+    properties:
+      name: {type: string, required: true, text: Name of the processor}
+      processor_id: {type: Identifier, text: Identifier of the processor}
+  EthicsReview:
+    description: A review by an ethics committee that covers the dataset
+    properties:
+      committee: {type: string, text: Name of the ethics committee, km: collections.isSubjectToEthicalReview.ethicalCommitteeName}
+      approval_number: {type: string, text: Number of the approval, example: EC-2026-001, km: collections.isSubjectToEthicalReview.ethicalCommitteeApprovalNumber}
+      report: {type: uri, text: Link to the decision, km: collections.isSubjectToEthicalReview.ethicalReviewLinkDocument}
+  Deposit:
+    description: A deposit of the dataset in a repository; written by the plan, updated by the services that connect plans and repositories
+    properties:
+      status: {type: DepositStatus, required: true, text: State of the deposit, example: draft}
+      repository: {type: Repository, required: true, text: The target repository}
+      record_id: {type: Identifier, text: Identifier of the draft or published record in the repository}
+      record_url: {type: uri, text: Address of the record, example: "https://repository.example.org/records/abc12-3de45"}
+  Repository:
+    description: A repository; the same description as in DCS `host`, reduced to what identifies it
+    properties:
+      title: {type: string, required: true, text: Name of the repository, example: Example Repository}
+      url: {type: uri, text: Homepage, example: "https://repository.example.org"}
+      repository_id: {type: "[Identifier]", text: "Identifiers of the repository, e.g. from re3data or FAIRsharing"}
+
+fields:
+  # --- OSTrails: names, types and meaning come from the OSTrails application profile ---
+  - {at: dmp, name: version, layer: ostrails, type: string, iri: "schema:version", text: Version of the plan, example: "1.0", km: "(not a question) name of the latest version of the project"}
+  - {at: dmp, name: license, layer: ostrails, type: DcsLicense, iri: "dcterms:license", text: Licence of the plan itself, km: "gap: the licence of the plan"}
+  - {at: dmp, name: rights, layer: ostrails, type: text, iri: "dcterms:rights", text: Rights statement of the plan itself, km: "gap: rights to the plan"}
+  - {at: dmp, name: data_access, layer: ostrails, type: DataAccess, iri: "dcso:dataAccess", text: Access to the plan itself, example: open, km: "gap: access to the plan"}
+  - {at: project, name: acronym, layer: ostrails, type: string, text: Acronym of the project, example: SUCHOPÁD, km: projects.acronym}
+  - {at: cost, name: unit, layer: ostrails, type: string, text: Unit of the cost, example: PM, km: "gap: costs are asked only as an amount in a currency"}
+  - {at: cost, name: type, layer: ostrails, type: string, iri: "dcterms:type", text: Type of the cost, example: storage, km: "costs.allocation (labels joined with a semicolon)"}
+  - {at: dataset, name: documentation, layer: ostrails, type: text, text: Documentation of the dataset, km: "documentationSpecifications.description, format", ccmm: description (TechnicalInfo)}
+  - {at: dataset, name: methodology, layer: ostrails, type: text, text: How the data are collected or produced, km: "gap: only whether the documentation includes the methodology", ccmm: description (Methods)}
+  - {at: dataset, name: target_audience, layer: ostrails, type: text, iri: "dcterms:audience", text: Who the dataset is for, km: "reuseRestrictions.potentialDataUsers, other"}
+  - {at: dataset, name: naming_convention, layer: ostrails, type: text, text: How the files are named, km: organisationStrategies.fileNamingConvention.agreementOnFileNamingConvention}
+  - {at: distribution, name: conforms_to, layer: ostrails, type: "[uri]", iri: "dcterms:conformsTo", text: Standards and specifications the distribution follows, km: distributions.usedOntologies.url, ccmm: distribution.conforms_to}
+  - {at: distribution, name: format_justification, layer: ostrails, type: text, text: Why this format, km: distributions.formats.isStandard.noStandardReason}
+  - {at: distribution, name: restriction_explanation, layer: ostrails, type: text, text: Why the access is restricted, km: "distributions.whenAvailable.isEmbargoPeriod.reason, reuseRestrictions…businessReason, otherReason"}
+  - {at: distribution, name: access_methods, layer: ostrails, type: text, text: How to get to the data, km: "distributions.usedStandardProtocol, reuseRestrictions…isAccessProcessDefined.description"}
+
+  # --- Czech profile ---
+  - at: dmp
+    name: conforms_to
+    layer: czech
+    type: "[uri]"
+    iri: dcterms:conformsTo
+    text: Profiles that the document follows. A document lists a profile only if it is valid against its schema.
+    example: ["https://w3id.org/dmp-eosc-cz/madmp/1.0.0"]
+    consumer: every reader (which fields to expect)
+    km: (constant)
+  - at: dmp
+    name: policy
+    layer: czech
+    type: "[Policy]"
+    text: Institutional, funder or national policies and procedures that apply
+    consumer: funder, evaluation
+    km: policies
+  - at: funding
+    name: funder_name
+    layer: czech
+    type: string
+    iri: foaf:name
+    text: Name of the funder. DCS has only its identifier, and `funder_id` may be a mere name if the funder has none.
+    example: Technologická agentura České republiky
+    consumer: CRIS, repository, funder
+    km: projects.fundings.funder
+    ccmm: funding_reference.funder.name
+  - at: funding
+    name: programme
+    layer: czech
+    type: Programme
+    text: Funding programme
+    consumer: CRIS, funder
+    km: "gap: programme and its code"
+    ccmm: funding_reference.funding_program
+  - at: funding
+    name: call
+    layer: czech
+    type: Call
+    text: Call for proposals
+    consumer: CRIS, funder
+    km: "gap: call and its code"
+  - at: dataset
+    name: publisher
+    layer: czech
+    type: Publisher
+    iri: dcterms:publisher
+    text: Organization responsible for making the dataset available
+    consumer: repository, NMA
+    km: datasets.willBePublished.publisher
+    ccmm: qualified_attribution (role Publisher)
+  - at: dataset
+    name: type_id
+    layer: czech
+    type: Identifier
+    iri: dcterms:type
+    text: Identifier of the resource type whose label is in DCS `type`, from the COAR Resource Types
+    example: {identifier: "http://purl.org/coar/resource_type/c_ddb1", type: coar}
+    consumer: repository, NMA
+    km: datasets.type
+    ccmm: resource_type
+  - at: dataset
+    name: subject
+    layer: czech
+    type: "[Subject]"
+    iri: dcterms:subject
+    text: Fields of research, at least one from OECD FORD (Frascati). The labels are repeated in DCS `keyword` for readers that do not know this field.
+    consumer: repository, NMA, CRIS
+    km: datasets.keywords
+    ccmm: subject
+  - at: dataset
+    name: time_reference
+    layer: czech
+    type: "[TimeReference]"
+    text: Dates in the life of the dataset. DCS has only `issued`.
+    consumer: repository, NMA
+    km: "collections.startDate, endDate, dateCreated; datasets.issueDate; distributions…exactStartDate"
+    ccmm: time_reference
+  - at: dataset
+    name: personal_data_processing
+    layer: czech
+    type: PersonalDataProcessing
+    text: Details behind DCS `personal_data`
+    consumer: "data protection officer, repository, evaluation"
+    km: collections.isSensitiveDataCollection.isPersonalDataCollection
+  - at: dataset
+    name: ethics_review
+    layer: czech
+    type: "[EthicsReview]"
+    text: Ethics committee reviews that cover the dataset. DCS has ethical issues only for the whole plan.
+    consumer: "ethics committee, funder, repository"
+    km: collections.isSubjectToEthicalReview
+  - at: dataset
+    name: location_restriction
+    layer: czech
+    type: LocationRestriction
+    text: Where the data may be stored
+    example: eu
+    consumer: repository (whether it may take the data)
+    km: reuseRestrictions…isPrivacyReason.locationOfData
+  - at: dataset
+    name: minimum_retention_years
+    layer: czech
+    type: integer
+    text: How many years the dataset is kept at least after the project ends
+    example: 10
+    consumer: repository, funder
+    km: preservationStrategies.usesLongTermStorageAfterProject.minimumLifeTime
+  - at: dataset
+    name: deposit
+    layer: czech
+    type: "[Deposit]"
+    text: Target repositories and the records there
+    consumer: services that connect plans and repositories of the National Repository Platform
+    km: "gap: repository, record and its state per dataset (see the proposal)"
+    ccmm: metadata_identification.original_repository
+
+# The stricter schema: what a document needs to be useful to a repository and as a CCMM draft.
+# `dataset` rules are checked only for datasets that are not reused (`is_reused` is not true).
+ready:
+  - for: dmp
+    text: "`conforms_to` lists this profile"
+    schema: {required: [conforms_to], properties: {conforms_to: {contains: {const: "{profile}"}}}}
+  - for: dmp
+    text: at least one `project`, and each of its `funding` entries has `funder_name`
+    schema: {required: [project], properties: {project: {minItems: 1, items: {properties: {funding: {items: {required: [funder_name]}}}}}}}
+  - for: dataset
+    text: "`description`, `issued` and at least one `creator`"
+    schema: {required: [description, issued, creator], properties: {description: {minLength: 1}, creator: {minItems: 1}}}
+  - for: dataset
+    text: a `publisher`, unless all the distributions are `closed` (the dataset will not be published)
+    schema:
+      if: {properties: {distribution: {contains: {properties: {data_access: {not: {const: closed}}}}}}}
+      then: {required: [publisher]}
+  - for: dataset
+    text: at least one `subject` from FORD with its code and IRI
+    schema:
+      required: [subject]
+      properties:
+        subject:
+          contains:
+            required: [classification_code, uri, scheme_uri]
+            properties: {scheme_uri: {const: "https://vocabs.ccmm.cz/registry/codelist/SubjectCategory/"}}
+  - for: dataset
+    text: a `time_reference` of the type `Created`
+    schema: {required: [time_reference], properties: {time_reference: {contains: {properties: {date_type: {const: Created}}}}}}
+  - for: dataset
+    text: "`personal_data` and `sensitive_data` are answered (not `unknown`)"
+    schema: {properties: {personal_data: {enum: ["yes", "no"]}, sensitive_data: {enum: ["yes", "no"]}}}
+  - for: dataset
+    text: with personal data, `personal_data_processing` with `legal_basis`, and at least one `controller` unless the stored data are `anonymous`
+    schema:
+      if: {properties: {personal_data: {const: "yes"}}}
+      then:
+        required: [personal_data_processing]
+        properties:
+          personal_data_processing:
+            required: [legal_basis]
+            if: {not: {required: [identifiability], properties: {identifiability: {const: anonymous}}}}
+            then: {required: [controller], properties: {controller: {minItems: 1}}}
+  - for: dataset
+    text: at least one `distribution`; an open one has a `license`, another one has `restriction_explanation`
+    schema:
+      required: [distribution]
+      properties:
+        distribution:
+          minItems: 1
+          items:
+            if: {properties: {data_access: {const: open}}}
+            then: {required: [license], properties: {license: {minItems: 1}}}
+            else: {required: [restriction_explanation]}
+  - for: dataset
+    text: a `deposit` in the state `draft` or `published` has `record_id`
+    schema:
+      properties:
+        deposit:
+          items:
+            if: {properties: {status: {enum: [draft, published]}}}
+            then: {required: [record_id]}
+
+km:
+  id: dmp.eosc.cz:czech-nrp-km
+  version: 1.0.2
+  dcs:
+    dmp.dmp_id: "(not a question) address of the project in the wizard"
+    dmp.title, created, modified, description: "(not a question) name, dates and description of the project"
+    dmp.language: "(not a question) language of the project, English if it has none"
+    dmp.contact: contributor with the role Contact Person and an e-mail, else the first one with an e-mail, else the user who created the project
+    dmp.contributor: "contributors: name, email, orcid, affiliation, roles (by label, the choices have no codes)"
+    dmp.ethical_issues_exist: "collections.isSensitiveDataCollection, isSubjectToEthicalReview: `yes` if any is yes, `no` if all are no, else `unknown`"
+    dmp.ethical_issues_description: collections…typeOfSensitiveData, other exemption for special categories
+    dmp.ethical_issues_report: collections.isSubjectToEthicalReview.ethicalReviewLinkDocument (the first one)
+    project.*: "projects: name, abstract, startDate, endDate, number (as `project_id`)"
+    funding.*: "projects.fundings: funder, grantId, status"
+    cost.*: "projects.costs: title, description, amount, currency"
+    dataset.dataset_id, alternate_identifier: "datasets.identifiers; the last one is always `urn:uuid:` with the UUID of the item, the identifier that stays the same"
+    dataset.title, description, language, issued: "datasets: name, description, language, issueDate"
+    dataset.is_reused: "`false` for datasets, `true` for hasPreexistingData.consideredData that are reused"
+    dataset.creator: datasets.creatorsList
+    dataset.type, keyword: "labels of datasets.type and keywords"
+    dataset.personal_data: "collections.isSensitiveDataCollection, isPersonalDataCollection; `yes` also for data that were anonymized later (see `identifiability`)"
+    dataset.sensitive_data: "collections.isSensitiveDataCollection; `no` if the only sensitive data are personal data of the category `standard`"
+    dataset.security_and_privacy: collections…securityMeasures
+    dataset.data_quality_assurance: collections…usesQualityProcesses, monitoringIntegrityAfterCollection
+    dataset.metadata: "metadataSpecifications: isStandardMetadata.identifier, language (else that of the plan), description; also standardProvenanceUsed"
+    dataset.preservation_statement: preservationStrategies.isPreservationStatementDefined
+    dataset.rights: reuseRestrictions.dataRightsArrangement, and licences for which there is no address
+    dataset.technical_resource: collections…instruments, toolsForAccessReuse
+    dataset.related_identifier: "datasets.qualifiedReferences; `References` if the relationship is not a DataCite relation type"
+    distribution.title, description, access_url, download_url: "distributions: name, description, accessUrl, downloadUrl"
+    distribution.data_access: "distributions.accessMode: open, shared → `restricted`, closed. Without an answer `closed`, and `restriction_explanation` says that the access has not been decided yet"
+    distribution.issued: distributions.whenAvailable…exactStartDate, else datasets.issueDate
+    distribution.available_until: distributions.endDate
+    distribution.byte_size: distributions.isLargeVolume.estimatedVolumeGb (1 GB = 10⁹ bytes)
+    distribution.format: distributions.formats.name
+    distribution.license: "distributions…licenses or the licence selector; `start_date` is the answer, else `issued`, else the day of the last change of the plan (DCS requires it)"
+    host.*: "dataStorageInfrastructures: name, description, availability, geographicalLocation, type, backupType, backupFrequency, supportsVersioning, pidSystems, certification"
+  left_out:
+    Risks and mitigation plans: Read by the project team; no reader of the document processes them.
+    Communication channels, expertise and training: Read by the project team.
+    Project objectives and purposes of datasets: The abstract of the project covers them for other readers.
+    Project website: DCS has no place for it; no reader asked for it.
+    How costs are covered: Funders evaluate it in their own forms; DCS describes only the cost itself.
+    Processing environments and impact of a security incident: Security details should not travel with the plan.
+    Physical samples: Not datasets; DCS has no place for them.
+    Backup, archive and restore procedures: DCS `host` has the type and frequency; the rest are internal procedures.
+    Software packages and other outputs: DCS describes datasets only, and a reader cannot tell software among them. A topic for DCS 2.0.
+    Procedures for access requests and data access committees: The description is in `access_methods`; the steps belong to the repository.
+    Reasons for a DPIA, informing data subjects, consent forms: They belong to the DPIA and the consent documentation.
+    Reused data that were only considered: They are not part of the project; only the reused ones are in the document.
+    Answers about the planned approach without datasets: They describe intentions that no dataset can be linked to yet.

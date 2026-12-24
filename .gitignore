@@ -1,0 +1,6 @@
+template.zip
+.env
+.DS_Store
+~*
+.cache/
+__pycache__/

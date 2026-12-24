@@ -1,0 +1,404 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "@vocab": "https://w3id.org/dmp-eosc-cz/madmp/ns#",
+    "cz": "https://w3id.org/dmp-eosc-cz/madmp/ns#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "dcso": "https://w3id.org/dcso/ns/core#",
+    "dcterms": "http://purl.org/dc/terms/",
+    "dcat": "http://www.w3.org/ns/dcat#",
+    "foaf": "http://xmlns.com/foaf/0.1/",
+    "schema": "http://schema.org/",
+    "dpv": "https://w3id.org/dpv#",
+    "gdpr": "https://w3id.org/dpv/legal/eu/gdpr#",
+    "datacite": "https://w3id.org/tib/datacite/vocab/",
+    "access_url": "dcat:accessURL",
+    "affiliation_id": {
+      "@id": "cz:affiliation_id",
+      "@context": {
+        "type": "dcso:identifierType"
+      }
+    },
+    "alternate_identifier": {
+      "@id": "cz:alternate_identifier",
+      "@context": {
+        "type": "dcso:identifierType"
+      }
+    },
+    "availability": "dcso:availability",
+    "available_until": "dcso:availableUntil",
+    "backup_frequency": "dcso:backupFrequency",
+    "backup_type": "dcso:backupType",
+    "byte_size": "dcat:byteSize",
+    "certified_with": "dcso:certifiedWith",
+    "conforms_to": {
+      "@id": "dcterms:conformsTo",
+      "@type": "@id"
+    },
+    "contact": "dcso:hasContact",
+    "contact_id": {
+      "@id": "dcso:hasContactId",
+      "@context": {
+        "type": "dcso:identifierType"
+      }
+    },
+    "contributor": "dcso:hasContributor",
+    "contributor_id": {
+      "@id": "dcso:hasContributorId",
+      "@context": {
+        "type": "dcso:identifierType"
+      }
+    },
+    "cost": {
+      "@id": "dcso:hasCost",
+      "@context": {
+        "unit": "cz:unit",
+        "type": "dcterms:type"
+      }
+    },
+    "created": "dcso:created",
+    "creator": "dcterms:creator",
+    "creator_id": {
+      "@id": "cz:creator_id",
+      "@context": {
+        "type": "dcso:identifierType"
+      }
+    },
+    "currency_code": "dcso:currencyCode",
+    "data_access": "dcso:dataAccess",
+    "data_quality_assurance": "dcso:dataQualityAssurance",
+    "dataset": {
+      "@id": "dcso:hasDataset",
+      "@context": {
+        "documentation": "cz:documentation",
+        "methodology": "cz:methodology",
+        "target_audience": "dcterms:audience",
+        "naming_convention": "cz:naming_convention",
+        "publisher": {
+          "@id": "dcterms:publisher",
+          "@context": {
+            "name": "foaf:name",
+            "publisher_id": {
+              "@id": "cz:publisher_id",
+              "@context": {
+                "type": "dcso:identifierType"
+              }
+            }
+          }
+        },
+        "type_id": {
+          "@id": "dcterms:type",
+          "@context": {
+            "type": "dcso:identifierType"
+          }
+        },
+        "subject": {
+          "@id": "dcterms:subject",
+          "@context": {
+            "title": "dcterms:title",
+            "classification_code": "cz:classification_code",
+            "uri": {
+              "@id": "cz:uri",
+              "@type": "@id"
+            },
+            "scheme_uri": {
+              "@id": "cz:scheme_uri",
+              "@type": "@id"
+            }
+          }
+        },
+        "time_reference": {
+          "@id": "cz:time_reference",
+          "@context": {
+            "date_type": {
+              "@id": "cz:date_type",
+              "@type": "@vocab",
+              "@context": {
+                "Created": "datacite:dateType/Created",
+                "Collected": "datacite:dateType/Collected",
+                "Issued": "datacite:dateType/Issued",
+                "Available": "datacite:dateType/Available",
+                "Updated": "datacite:dateType/Updated",
+                "Valid": "datacite:dateType/Valid"
+              }
+            },
+            "date": {
+              "@id": "cz:date",
+              "@type": "xsd:date"
+            },
+            "start": {
+              "@id": "dcso:start",
+              "@type": "xsd:date"
+            },
+            "end": {
+              "@id": "dcso:end",
+              "@type": "xsd:date"
+            }
+          }
+        },
+        "personal_data_processing": {
+          "@id": "cz:personal_data_processing",
+          "@context": {
+            "purpose": "dpv:hasPurpose",
+            "legal_basis": {
+              "@id": "dpv:hasLegalBasis",
+              "@type": "@vocab",
+              "@context": {
+                "consent": "gdpr:A6-1-a",
+                "contract": "gdpr:A6-1-b",
+                "legal_obligation": "gdpr:A6-1-c",
+                "vital_interests": "gdpr:A6-1-d",
+                "public_interest": "gdpr:A6-1-e",
+                "legitimate_interests": "gdpr:A6-1-f"
+              }
+            },
+            "gdpr_category": "cz:gdpr_category",
+            "special_category": "cz:special_category",
+            "special_category_condition": {
+              "@id": "cz:special_category_condition",
+              "@type": "@vocab",
+              "@context": {
+                "explicit_consent": "gdpr:A9-2-a",
+                "employment_social_security": "gdpr:A9-2-b",
+                "vital_interests": "gdpr:A9-2-c",
+                "not_for_profit_body": "gdpr:A9-2-d",
+                "made_public": "gdpr:A9-2-e",
+                "legal_claims": "gdpr:A9-2-f",
+                "substantial_public_interest": "gdpr:A9-2-g",
+                "health_care": "gdpr:A9-2-h",
+                "public_health": "gdpr:A9-2-i",
+                "research": "gdpr:A9-2-j"
+              }
+            },
+            "identifiability": "cz:identifiability",
+            "controller": {
+              "@id": "dpv:hasDataController",
+              "@context": {
+                "name": "foaf:name",
+                "controller_id": {
+                  "@id": "cz:controller_id",
+                  "@context": {
+                    "type": "dcso:identifierType"
+                  }
+                }
+              }
+            },
+            "processor": {
+              "@id": "dpv:hasDataProcessor",
+              "@context": {
+                "name": "foaf:name",
+                "processor_id": {
+                  "@id": "cz:processor_id",
+                  "@context": {
+                    "type": "dcso:identifierType"
+                  }
+                }
+              }
+            },
+            "dpia_required": "cz:dpia_required",
+            "dpia_performed": "cz:dpia_performed",
+            "transfer_outside_eea": "cz:transfer_outside_eea",
+            "safeguard": "cz:safeguard"
+          }
+        },
+        "ethics_review": {
+          "@id": "cz:ethics_review",
+          "@context": {
+            "committee": "cz:committee",
+            "approval_number": "cz:approval_number",
+            "report": {
+              "@id": "cz:report",
+              "@type": "@id"
+            }
+          }
+        },
+        "location_restriction": "cz:location_restriction",
+        "minimum_retention_years": "cz:minimum_retention_years",
+        "deposit": {
+          "@id": "cz:deposit",
+          "@context": {
+            "status": "cz:status",
+            "repository": {
+              "@id": "cz:repository",
+              "@context": {
+                "title": "dcterms:title",
+                "url": {
+                  "@id": "dcso:url",
+                  "@type": "@id"
+                },
+                "repository_id": {
+                  "@id": "cz:repository_id",
+                  "@context": {
+                    "type": "dcso:identifierType"
+                  }
+                }
+              }
+            },
+            "record_id": {
+              "@id": "cz:record_id",
+              "@context": {
+                "type": "dcso:identifierType"
+              }
+            },
+            "record_url": {
+              "@id": "cz:record_url",
+              "@type": "@id"
+            }
+          }
+        },
+        "type": "dcso:datasetType"
+      }
+    },
+    "dataset_id": {
+      "@id": "dcso:hasDatasetId",
+      "@context": {
+        "type": "dcso:identifierType"
+      }
+    },
+    "description": "dcterms:description",
+    "distribution": {
+      "@id": "dcso:hasDistribution",
+      "@context": {
+        "conforms_to": {
+          "@id": "dcterms:conformsTo",
+          "@type": "@id"
+        },
+        "format_justification": "cz:format_justification",
+        "restriction_explanation": "cz:restriction_explanation",
+        "access_methods": "cz:access_methods",
+        "license": "dcso:hasLicense"
+      }
+    },
+    "dmp": "@graph",
+    "dmp_id": {
+      "@id": "dcso:hasDMPId",
+      "@context": {
+        "type": "dcso:identifierType"
+      }
+    },
+    "download_url": "dcat:downloadURL",
+    "end": "dcso:end",
+    "ethical_issues_description": "dcso:ethicalIssueDescription",
+    "ethical_issues_exist": "dcso:ethicalIssuesExist",
+    "ethical_issues_report": "dcso:ethicalIssuesReport",
+    "format": "dcterms:format",
+    "funder_id": {
+      "@id": "dcso:hasFunderId",
+      "@context": {
+        "type": "dcso:identifierType"
+      }
+    },
+    "funding": {
+      "@id": "dcso:hasFunding",
+      "@context": {
+        "funder_name": "foaf:name",
+        "programme": {
+          "@id": "cz:programme",
+          "@context": {
+            "title": "dcterms:title",
+            "programme_id": {
+              "@id": "cz:programme_id",
+              "@context": {
+                "type": "dcso:identifierType"
+              }
+            }
+          }
+        },
+        "call": {
+          "@id": "cz:call",
+          "@context": {
+            "title": "dcterms:title",
+            "call_id": {
+              "@id": "cz:call_id",
+              "@context": {
+                "type": "dcso:identifierType"
+              }
+            }
+          }
+        }
+      }
+    },
+    "funding_status": "dcso:fundingStatus",
+    "geo_location": "dcso:geoLocation",
+    "grant_id": {
+      "@id": "dcso:hasGrantId",
+      "@context": {
+        "type": "dcso:identifierType"
+      }
+    },
+    "host": "dcso:hasHost",
+    "host_id": {
+      "@id": "cz:host_id",
+      "@context": {
+        "type": "dcso:identifierType"
+      }
+    },
+    "identifier": "dcterms:identifier",
+    "issued": "dcterms:issued",
+    "keyword": "dcat:keyword",
+    "language": "dcso:language",
+    "license": "dcterms:license",
+    "license_ref": "dcso:licenseRef",
+    "mbox": "foaf:mbox",
+    "metadata": "dcso:hasMetadata",
+    "metadata_standard_id": {
+      "@id": "dcso:hasMetadataStandardId",
+      "@context": {
+        "type": "dcso:identifierType"
+      }
+    },
+    "modified": "dcso:modified",
+    "name": "foaf:name",
+    "personal_data": "dcso:personalData",
+    "pid_system": "dcso:pidSystem",
+    "policy": {
+      "@id": "cz:policy",
+      "@context": {
+        "title": "dcterms:title",
+        "description": "dcterms:description",
+        "url": {
+          "@id": "dcso:url",
+          "@type": "@id"
+        }
+      }
+    },
+    "preservation_statement": "dcso:preservationStatement",
+    "project": {
+      "@id": "dcso:hasProject",
+      "@context": {
+        "acronym": "cz:acronym"
+      }
+    },
+    "project_id": {
+      "@id": "cz:project_id",
+      "@context": {
+        "type": "dcso:identifierType"
+      }
+    },
+    "related_identifier": {
+      "@id": "dcterms:relation",
+      "@context": {
+        "type": "dcso:identifierType"
+      }
+    },
+    "rights": "dcterms:rights",
+    "role": "dcso:role",
+    "security_and_privacy": "dcso:hasSecurityPrivacy",
+    "sensitive_data": "dcso:sensitiveData",
+    "start": "dcso:start",
+    "start_date": "dcso:startDate",
+    "storage_type": "dcso:storageType",
+    "support_versioning": "dcso:supportVersioning",
+    "technical_resource": "dcso:hasTechnicalResource",
+    "technical_resource_id": {
+      "@id": "cz:technical_resource_id",
+      "@context": {
+        "type": "dcso:identifierType"
+      }
+    },
+    "title": "dcterms:title",
+    "url": "dcso:url",
+    "value": "dcso:value",
+    "version": "schema:version"
+  }
+}
