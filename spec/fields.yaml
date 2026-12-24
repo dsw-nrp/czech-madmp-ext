@@ -10,7 +10,6 @@
 #             or `gap: <what is missing>`
 #   ccmm      the CCMM 2.0 property it feeds
 version: 1.0.0
-# shortcut: not registered at w3id.org yet, register it before the first public release
 base: https://w3id.org/dmp-eosc-cz/madmp/
 title: Czech maDMP profile
 dcs:
