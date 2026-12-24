@@ -1,0 +1,29 @@
+{
+  "@context": "https://w3id.org/dmp-eosc-cz/madmp/1.0.0/context.jsonld",
+  "dmp": {
+    "dmp_id": {"identifier": "https://dmp.example.org/projects/1", "type": "url"},
+    "conforms_to": [
+      "https://github.com/RDA-DMP-Common/RDA-DMP-Common-Standard/tree/master/examples/JSON/JSON-schema/1.3",
+      "https://github.com/OSTrails/ostrails-madmp-ap",
+      "https://w3id.org/dmp-eosc-cz/madmp/1.0.0"
+    ],
+    "title": "Plan with only the required fields (fictional)",
+    "language": "eng",
+    "created": "2026-12-01T08:00:00Z",
+    "modified": "2026-12-01T08:00:00Z",
+    "ethical_issues_exist": "unknown",
+    "contact": {
+      "name": "Josiah Carberry",
+      "mbox": "josiah.carberry@example.org",
+      "contact_id": {"identifier": "0000-0002-1825-0097", "type": "orcid"}
+    },
+    "dataset": [
+      {
+        "dataset_id": {"identifier": "urn:uuid:3f1f3a52-6f0c-4a4e-9d3b-0d6b8f0f7a01", "type": "other"},
+        "title": "Measurements",
+        "personal_data": "unknown",
+        "sensitive_data": "unknown"
+      }
+    ]
+  }
+}

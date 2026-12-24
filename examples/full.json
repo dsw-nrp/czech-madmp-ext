@@ -1,0 +1,251 @@
+{
+  "@context": "https://w3id.org/dmp-eosc-cz/madmp/1.0.0/context.jsonld",
+  "dmp": {
+    "dmp_id": {"identifier": "https://dmp.example.org/projects/2", "type": "url"},
+    "conforms_to": [
+      "https://github.com/RDA-DMP-Common/RDA-DMP-Common-Standard/tree/master/examples/JSON/JSON-schema/1.3",
+      "https://w3id.org/dmp-eosc-cz/madmp/1.0.0"
+    ],
+    "title": "Data management plan of the project VZDUCH (fictional)",
+    "description": "A fictional plan that uses every field of the Czech maDMP profile.",
+    "language": "eng",
+    "created": "2026-11-02T09:00:00Z",
+    "modified": "2026-12-01T08:00:00Z",
+    "version": "1.0",
+    "license": {"license_ref": "https://creativecommons.org/licenses/by/4.0/", "start_date": "2026-12-01"},
+    "rights": "Contact details of the project members may be used only to contact them about the data.",
+    "data_access": "open",
+    "ethical_issues_exist": "yes",
+    "ethical_issues_description": "The project asks adults about their health.",
+    "ethical_issues_report": "https://example.org/ethics/ec-2026-001",
+    "contact": {
+      "name": "Josiah Carberry",
+      "mbox": "josiah.carberry@example.org",
+      "contact_id": {"identifier": "0000-0002-1825-0097", "type": "orcid"}
+    },
+    "contributor": [
+      {
+        "name": "Josiah Carberry",
+        "mbox": "josiah.carberry@example.org",
+        "contributor_id": {"identifier": "0000-0002-1825-0097", "type": "orcid"},
+        "affiliation": [
+          {"name": "Example Institute", "affiliation_id": {"identifier": "00000000", "type": "ico"}}
+        ],
+        "role": ["ContactPerson", "DataManager"]
+      }
+    ],
+    "project": [
+      {
+        "title": "Air quality and health in lowland towns",
+        "acronym": "VZDUCH",
+        "description": "Measures air quality in ten towns and asks their inhabitants about health.",
+        "start": "2026-01-01",
+        "end": "2028-12-31",
+        "project_id": [{"identifier": "SS00000000", "type": "cep"}],
+        "funding": [
+          {
+            "funder_name": "Technology Agency of the Czech Republic",
+            "funder_id": {"identifier": "https://ror.org/04v0fk911", "type": "ror"},
+            "grant_id": {"identifier": "SS00000000", "type": "cep"},
+            "funding_status": "granted",
+            "programme": {"title": "Environment for Life", "programme_id": {"identifier": "SS", "type": "other"}},
+            "call": {"title": "Example public call", "call_id": {"identifier": "SS00", "type": "other"}}
+          }
+        ]
+      }
+    ],
+    "cost": [
+      {
+        "title": "Data steward",
+        "description": "Half-time data steward during the project.",
+        "value": 900000,
+        "currency_code": "CZK",
+        "unit": "CZK",
+        "type": "personnel"
+      }
+    ],
+    "policy": [
+      {
+        "title": "Research data policy of Example Institute",
+        "description": "Data behind publications are published at the latest with the publication.",
+        "url": "https://example.org/data-policy"
+      }
+    ],
+    "related_identifier": [
+      {"identifier": "RIV/00000000:_____/27:00000000", "type": "riv", "relation_type": "IsReferencedBy"}
+    ],
+    "dataset": [
+      {
+        "dataset_id": {"identifier": "urn:uuid:0a4ad9f8-8a42-4b0e-8f37-6b2b6d0a1c11", "type": "other"},
+        "alternate_identifier": [{"identifier": "RIV/00000000:_____/27:00000001", "type": "riv"}],
+        "title": "Hourly concentrations of fine particles in ten towns",
+        "description": "PM10 and PM2.5 measured every hour by low-cost sensors, corrected against a reference station.",
+        "type": "dataset",
+        "type_id": {"identifier": "http://purl.org/coar/resource_type/c_ddb1", "type": "coar"},
+        "issued": "2027-06-30",
+        "language": "eng",
+        "is_reused": false,
+        "keyword": ["Environmental sciences", "air quality"],
+        "subject": [
+          {
+            "title": "Environmental sciences",
+            "classification_code": "10511",
+            "uri": "https://vocabs.ccmm.cz/registry/codelist/SubjectCategory/10000/10500/10511",
+            "scheme_uri": "https://vocabs.ccmm.cz/registry/codelist/SubjectCategory/"
+          }
+        ],
+        "creator": [
+          {
+            "name": "Josiah Carberry",
+            "creator_id": {"identifier": "0000-0002-1825-0097", "type": "orcid"},
+            "affiliation": [
+              {"name": "Example Institute", "affiliation_id": {"identifier": "00000000", "type": "ico"}}
+            ]
+          }
+        ],
+        "publisher": {"name": "Example Institute", "publisher_id": {"identifier": "00000000", "type": "ico"}},
+        "time_reference": [
+          {"date_type": "Collected", "start": "2026-04-01", "end": "2027-03-31"},
+          {"date_type": "Created", "date": "2027-04-15"},
+          {"date_type": "Issued", "date": "2027-06-30"}
+        ],
+        "personal_data": "no",
+        "sensitive_data": "no",
+        "data_quality_assurance": ["Calibration of measurements"],
+        "documentation": "A README file describes the columns, units and corrections.",
+        "methodology": "Sensors were placed next to a reference station for two weeks before and after the campaign.",
+        "target_audience": "Researchers in environmental sciences and public health",
+        "naming_convention": "<town>_<year>-<month>.csv",
+        "preservation_statement": "The repository keeps the data for at least ten years.",
+        "minimum_retention_years": 10,
+        "location_restriction": "none",
+        "metadata": [
+          {
+            "description": "Czech Core Metadata Model",
+            "language": "eng",
+            "metadata_standard_id": {"identifier": "https://model.ccmm.cz/research-data/2.0.0", "type": "url"}
+          }
+        ],
+        "related_identifier": [
+          {
+            "identifier": "https://example.org/data/weather",
+            "type": "url",
+            "relation_type": "IsDerivedFrom",
+            "resource_type": "Dataset"
+          }
+        ],
+        "deposit": [
+          {
+            "status": "draft",
+            "repository": {
+              "title": "Example Repository",
+              "url": "https://repository.example.org",
+              "repository_id": [{"identifier": "https://repository.example.org", "type": "url"}]
+            },
+            "record_id": {"identifier": "abc12-3de45", "type": "other"},
+            "record_url": "https://repository.example.org/uploads/abc12-3de45"
+          }
+        ],
+        "distribution": [
+          {
+            "title": "Hourly concentrations (CSV)",
+            "description": "One file for each town and month.",
+            "data_access": "open",
+            "access_url": "https://repository.example.org/records/abc12-3de45",
+            "download_url": "https://repository.example.org/records/abc12-3de45/files/pm.zip",
+            "access_methods": "Protocol: HTTPS",
+            "format": ["text/csv"],
+            "format_justification": "Readable without special software.",
+            "conforms_to": ["https://www.rfc-editor.org/rfc/rfc4180"],
+            "byte_size": 35000000,
+            "issued": "2027-06-30",
+            "license": [{"license_ref": "https://creativecommons.org/licenses/by/4.0/", "start_date": "2027-06-30"}],
+            "host": {
+              "title": "Example Repository",
+              "url": "https://repository.example.org",
+              "geo_location": "CZ",
+              "support_versioning": "yes",
+              "pid_system": ["doi"]
+            }
+          }
+        ]
+      },
+      {
+        "dataset_id": {"identifier": "urn:uuid:5d8be0c6-4c7a-4d0e-a0a7-8f2d1f6a2b22", "type": "other"},
+        "title": "Answers of inhabitants to a questionnaire about health",
+        "description": "Pseudonymized answers of 1,200 adults.",
+        "type": "survey data",
+        "type_id": {"identifier": "http://purl.org/coar/resource_type/NHD0-W6SY", "type": "coar"},
+        "issued": "2028-06-30",
+        "language": "ces",
+        "is_reused": false,
+        "keyword": ["Public and environmental health"],
+        "subject": [
+          {
+            "title": "Public and environmental health",
+            "classification_code": "30304",
+            "uri": "https://vocabs.ccmm.cz/registry/codelist/SubjectCategory/30000/30300/30304",
+            "scheme_uri": "https://vocabs.ccmm.cz/registry/codelist/SubjectCategory/"
+          }
+        ],
+        "creator": [
+          {"name": "Josiah Carberry", "creator_id": {"identifier": "0000-0002-1825-0097", "type": "orcid"}}
+        ],
+        "publisher": {"name": "Example Institute", "publisher_id": {"identifier": "00000000", "type": "ico"}},
+        "time_reference": [
+          {"date_type": "Collected", "start": "2027-01-10", "end": "2027-11-30"},
+          {"date_type": "Created", "start": "2027-01-10", "end": "2027-11-30"},
+          {"date_type": "Available", "date": "2029-01-01"}
+        ],
+        "personal_data": "yes",
+        "sensitive_data": "yes",
+        "personal_data_processing": {
+          "purpose": "Relation between air quality and health",
+          "legal_basis": "public_interest",
+          "gdpr_category": "special",
+          "special_category": ["health"],
+          "special_category_condition": "research",
+          "identifiability": "pseudonymous",
+          "controller": [{"name": "Example Institute", "controller_id": {"identifier": "00000000", "type": "ico"}}],
+          "processor": [{"name": "Example Survey Agency"}],
+          "dpia_required": "yes",
+          "dpia_performed": "yes",
+          "transfer_outside_eea": "no",
+          "safeguard": ["Encryption of personal data", "The key to the pseudonyms is kept by one person"]
+        },
+        "ethics_review": [
+          {
+            "committee": "Ethics Committee of Example Institute",
+            "approval_number": "EC-2026-001",
+            "report": "https://example.org/ethics/ec-2026-001"
+          }
+        ],
+        "location_restriction": "eu",
+        "minimum_retention_years": 10,
+        "deposit": [
+          {
+            "status": "planned",
+            "repository": {"title": "Example Repository for Sensitive Data", "url": "https://sensitive.example.org"}
+          }
+        ],
+        "distribution": [
+          {
+            "title": "Pseudonymized answers",
+            "data_access": "restricted",
+            "restriction_explanation": "The data describe the health of persons.",
+            "access_methods": "After an application and a data sharing agreement.",
+            "format": ["text/csv"],
+            "issued": "2029-01-01"
+          }
+        ]
+      },
+      {
+        "dataset_id": {"identifier": "https://example.org/data/weather", "type": "url"},
+        "title": "Weather observations (made by others)",
+        "is_reused": true,
+        "personal_data": "no",
+        "sensitive_data": "no"
+      }
+    ]
+  }
+}
