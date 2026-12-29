@@ -103,4 +103,9 @@ also embedded in the generated schemas, is an unchanged copy under [the Unlicens
 
 *Released*: 2026-12-29
 
-* First version: DCS 1.3 with OSTrails and Czech fields, schemas, JSON-LD context, examples and document template
+* Profile that extends RDA DMP Common Standard 1.3 with 15 fields of the OSTrails application profile and 14 Czech fields
+* JSON Schema of the profile, and a stricter one that says when a plan has enough for a repository
+* JSON-LD context with an IRI for each field
+* Document template that exports the profile as JSON, for the knowledge model `dmp.eosc.cz:czech-nrp-km` 1.0.2
+* Documentation: reference of the fields, mapping from the knowledge model and to CCMM 2.0, design, proposal for the knowledge model, and a summary in Czech
+* Examples and automatic checks of the profile and the CCMM draft
